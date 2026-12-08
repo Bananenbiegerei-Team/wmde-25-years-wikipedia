@@ -1,7 +1,7 @@
 {
 	"name": "acf/w25-bus",
 	"title": "W25 Bus",
-	"description": "Display bus section with headline, text, CTA and image",
+	"description": "Display bus section with headline, text, CTA and a YouTube video",
 	"category": "custom-blocks",
 	"icon": "admin-site",
 	"keywords": ["bus", "cta", "section"],

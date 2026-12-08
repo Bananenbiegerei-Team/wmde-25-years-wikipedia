@@ -1,0 +1,19 @@
+{
+	"name": "acf/donation-widget",
+	"title": "Wikimedia Donation Widget",
+	"description": "A row of preset donation-amount buttons linking to spenden.wikimedia.de",
+	"category": "wmde-custom-blocks",
+	"icon": "heart",
+	"keywords": ["spenden", "donate", "donation"],
+	"acf": {
+		"mode": "preview",
+		"renderTemplate": "donation-widget.php"
+	},
+	"supports": {
+		"align": true,
+		"color": {
+			"background": true,
+			"text": true
+		}
+	}
+}

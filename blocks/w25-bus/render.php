@@ -27,33 +27,22 @@ if (!empty($block['align'])) {
 $headline = get_field('headline');
 $text = get_field('text');
 $cta = get_field('cta');
-$image = get_field('image'); // Returns array with 'url', 'id', etc.
 $bus_caption = get_field('bus_caption');
-
-// Get background image URL
-$background_image_url = '';
-if ($image && is_array($image)) {
-    $background_image_url = $image['url'];
-} elseif ($image) {
-    // Fallback if it's just an ID
-    $background_image_url = wp_get_attachment_image_url($image, 'full');
-}
 ?>
 <div id="<?php echo esc_attr($id); ?>" class="overflow-hidden relative <?php echo esc_attr($className); ?>">
     <div class="relative bg-secondary-light">
-        <div class="relative z-10">
-            <?php
-            // Load mobile template for mobile devices, desktop template for others
-            if (wp_is_mobile()) {
-                get_template_part('blocks/w25-bus/puzzle-mobile');
-            } else {
-                get_template_part('blocks/w25-bus/puzzle');
-            }
-            ?>
-        </div>
-        <div class="relative top-0 left-0 z-20 w-full h-full lg:absolute">
-            <div class="container relative h-full">
-                <div class="space-y-4 lg:pr-8 lg:mb-8 lg:pt-16 lg:w-2/3">
+        <div class="container relative py-8 lg:py-16">
+            <div class="grid gap-8 lg:grid-cols-12 lg:gap-12">
+                <div class="order-1 lg:order-2 lg:col-span-6">
+                    <div class="rounded-xl overflow-hidden">
+                    <?php
+                    // Include (not get_template_part) so the YouTube template
+                    // receives this block's $block variable.
+                    include get_template_directory() . '/blocks/w25-bus/video.php';
+                    ?>
+                    </div>
+                </div>
+                <div class="order-2 space-y-4 lg:order-1 lg:col-span-6">
                     <?php if ($headline): ?>
                     <h2
                         class="text-2xl lg:text-3xl xl:text-4xl">
@@ -106,13 +95,10 @@ if ($image && is_array($image)) {
                 </ul>
                 <?php endif; ?>
                 </div>
-                </div>
-                <?php if ($bus_caption): ?>
-                <p class="py-8 text-sm lg:absolute lg:bottom-0"><?php echo $bus_caption; ?></p>
-                <?php endif; ?>
             </div>
+            <?php if ($bus_caption): ?>
+            <p class="pt-8 text-sm"><?php echo esc_html($bus_caption); ?></p>
+            <?php endif; ?>
         </div>
-
     </div>
-
 </div>

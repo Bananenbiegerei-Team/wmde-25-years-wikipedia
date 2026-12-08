@@ -1,122 +1,107 @@
-# BB WMDE Theme
+# WMDE 25 Jahre Wikipedia
 
-## Installation & Setup
+WordPress theme for the [25 Jahre Wikipedia](https://wikimedia.de/wikipedia25) site. Blocks are Advanced Custom Fields (ACF) blocks. Styles are Tailwind CSS, compiled from SCSS.
 
-### Node Modules
-The first thing to do after cloning the repo is to install node modules for the project: `npm install`.
+Text domain: `wmde-wikipedia25` (`BB_TEXT_DOMAIN`).
 
-### ACF Blocks Submodule
-For this theme we use two kind of blocks
-1. bb-blocks which are blocks that are used in a global context. Meaning they have DON'T have any individual features required by the theme, but can be used on every context.
-Install the submodule with: ``` git submodule update --init --recursive ```
-2. setup your own individual blocks that are only used within this theme
+## Requirements
 
-### BrowserSync
-To setup BrowserSync copy the file `.env-example` to `.env` and edit accordingly:
+- WordPress with [ACF Pro](https://www.advancedcustomfields.com/pro/)
+- The YouTube Light Embed plugin, active on the same site. The W25 Bus block renders that plugin’s player for `https://www.youtube.com/watch?v=MEDIg7EzCVw`. Play stays behind the plugin’s **Akzeptieren & Abspielen** step, which stores consent and then loads a `youtube-nocookie.com` iframe.
+- Node.js and npm, for the asset build
+- PHP 8
 
-- `BROWSERSYNC_PROXY_URL`: base URL of your local WP instance (e.g. `wkmde.local`, no `http://`!)
-- `BROWSERSYNC_OPEN_BROWSER`: start browser when running gulp
+## Setup
 
-## Formatting Standards
+From the theme directory:
 
-Use [Prettier](https://prettier.io) with your IDE to get automatic formatting of the code. Ideally you'll setup your IDE so that files are formatted upon saving.
-
-The Prettier config is defined in `package.json` under the `prettier` key and should be automatically used.
-
-- "printWidth": 200 (80 is way to short for modern screens...)
-- "useTabs": true (use tabs instead of spaces)
-- "phpVersion": "8.0" (among others will convert `array()` to `[]`...)
-- "singleQuote" and "jsxSingleQuote": true (use single quotes by default)
-
-### ACF-JSON
-
-The ACF-JSON files for the blocks are _not located_ in the `acf-json` directory. They are loaded from the corresponding directories in `blocks`. This means the fields cannot directly be imported and edited in the backend.
-
-If you wish to do that use symlinks. For example for the Card block you would do this (from the project top directory):
-
-```
-ln -s blocks/card/group_63da65f585957.json acf-json/
-
+```sh
+npm install
+git submodule update --init --recursive
+cp .env-example .env
 ```
 
-This will create a symbolic link and make the fields importable in the backend. All changes to the symlink will be mirrored to `blocks/card/group_63da65f585957.json`.
+`bb-components` is a git submodule. `bb-blocks` is shared block markup committed in this theme.
 
-Once you're done with the changes, delete the group in the backend. It will be removed from the DB, the symlink will be deleted. The file `blocks/card/group_63da65f585957.json` will still be there and the block will remain active.
+Edit `.env`:
 
-NOTE: _Make sure to NOT commit the symlinks to the repo!_
+- `BROWSERSYNC_PROXY_URL`: full URL of the local site, including the scheme, for example `http://wmde.local/wikipedia25`
+- `BROWSERSYNC_OPEN_BROWSER`: `true` to open a browser when Gulp starts
 
-Adding new Blocks:
-@EL ?
-@EL, do I have to edit init.json if I add new blocks?
+## Development
 
-## String Translations
-
-The theme will set the constant `BB_TEXT_DOMAIN` to the value setup in `style.css`. When using localization functions, make sure to use `BB_TEXT_DOMAIN` as the text domain. For example:
-
-`<?php _e('my example text', BB_TEXT_DOMAIN); ?>`
-
-## Features
-
-When logged in the current page can be edited by pressing `CTLR-E`.
-
-## Colors
-
-The colors used in the theme must be declared in (at least) two locations: the Tailwind configuration and a script to load the colors values into the ACF fields.
-
-### Tailwind Config
-
-In `tailwind.config.js`:
-
-```
-module.exports = {
-	safelist: [
-		{
-			pattern: /(text|bg)-(black|white|primary|gray|gray-700|primary-50|primary-600|red|red-50|green-50|green-700|neon|neon-800)/,
-		},
-	],
-}
+```sh
+npm run dev      # compile CSS and JS, watch files, proxy the site with BrowserSync
+npm run build    # minified CSS and JS for production
+npm run package  # production build, then a theme zip in dist/
 ```
 
-### ACF Fields:
+`npm run dev` watches `src/scss`, `src/js`, `blocks`, `bb-blocks`, and PHP templates. SCSS in `src/scss` is written to `css/`. JavaScript in `src/js/site.js` and `src/js/editor.js` is bundled to `js/`.
 
-In `acf-blocks.php`:
+`npm run package` runs `mktheme.sh`. That script stamps the version in `style.css` and writes two archives into `dist/`:
+
+- `wmde-25-years-wikipedia.zip`
+- `wmde-25-years-wikipedia-<timestamp>.zip`
+
+Install that zip in **Appearance → Themes**. Do not upload `src/`, `node_modules`, or individual PHP files to the live server except as an emergency fix. The zip excludes those development files, and it also removes symlinks in `acf-json`.
+
+While logged in, `Ctrl-E` opens the current post for editing.
+
+## Theme blocks
+
+Custom blocks live in `blocks/`. Each folder with a `block.json` is registered automatically by `blocks/init.php`. Optional `functions.php` in that folder is loaded with the block. Field groups are the `group_*.json` files next to the block, not in `acf-json`.
+
+| Block | Folder |
+| --- | --- |
+| W25 Hero Video | `blocks/w25-hero-video` |
+| W25 Welcome Text | `blocks/w25-welcome-text` |
+| W25 Testimonials | `blocks/w25-testimonials` |
+| W25 Testimonials Swiper | `blocks/w25-testimonials-swiper` |
+| W25 Numbers | `blocks/w25-numbers` |
+| W25 Bus | `blocks/w25-bus` |
+| W25 News | `blocks/w25-news` |
+| W25 Donate CTA | `blocks/w25-donate` |
+| W25 Participate CTA | `blocks/w25-participate` |
+| W25 GLAM Presents | `blocks/w25-glam` |
+| W25 Protect Knowledge | `blocks/w25-protect-knowledge` |
+| W25 Cards | `blocks/w25-cards` |
+| W25 Event Teaser | `blocks/w25-event-teaser` |
+| Swiper for Videos | `blocks/video-swiper` |
+| Video Portrait Text | `blocks/video-portrait-text` |
+
+Shared blocks from `bb-blocks` are registered separately through `functions/acf-blocks.php`.
+
+To edit a block’s fields in the WordPress admin, symlink its JSON into `acf-json/` and do not commit that link:
+
+```sh
+ln -s ../blocks/w25-cards/group_XXXXXXXX.json acf-json/
+```
+
+Save in ACF, then delete the field group in the admin when you are done. That removes the database copy and the symlink. The file in `blocks/` stays.
+
+## Translations
+
+Use `BB_TEXT_DOMAIN` with WordPress i18n functions:
+
+```php
+<?php _e('my example text', BB_TEXT_DOMAIN); ?>
+```
+
+The constant is the text domain from `style.css`. Edit strings with [Poedit](https://poedit.net). Translation files belong in `languages/`.
+
+## Formatting
+
+Prettier is configured in `package.json` (`printWidth` 200, tabs, single quotes, PHP 8.0). Format on save in the editor.
+
+## Layout
 
 ```
-add_filter('acf/load_field/name=color_light', function ($field) {
-	$field['choices'] = [
-		'default' => 'Default',
-		'white' => 'White',
-		'gray' => 'Gray',
-		'red-50' => 'Red',
-		'green-50' => 'Green',
-		'primary-50' => 'Blue',
-		'neon' => 'Neon',
-	];
-	return $field;
-});
-
-add_filter('acf/load_field/name=color_dark', function ($field) {
-	$field['choices'] = [
-		'default' => 'Default',
-		'black' => 'Black',
-		'gray-700' => 'Gray',
-		'red' => 'Red',
-		'green-700' => 'Green',
-		'primary' => 'Blue',
-		'neon-800' => 'Neon',
-	];
-	return $field;
-});
+blocks/            theme ACF blocks
+bb-blocks/         shared ACF blocks
+bb-components/     shared components (submodule)
+functions/         theme includes, loaded from functions.php
+src/scss, src/js   sources compiled to css/ and js/
+template-parts/    PHP partials
+templates/         page templates
+acf-json/          optional symlinks for editing fields in the admin
 ```
-
-## Development and Build
-
-For development run `npm run dev`.
-
-For building (for production site) run `npm run build`.
-
-For creating an archive to install the theme run `npm run package`. A zip will be created in `dist` with a timestamped theme version. Note that this will also delete all symbolic links in the `acf-json` directory.
-Upload zip file to bb server. You wll find a directory called updates/themes. Upload and rename the zip file on server to only "wmde".
-Go to wordpress instance -> themes. Mark the theme and check for updates. Then update.
-
-_Do not manually upload files to the live server. Install the theme in the backend with the zipfile (unless it's for an emergency fix)._

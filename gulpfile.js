@@ -1,4 +1,5 @@
 require('dotenv').config();
+const fs = require('fs');
 const { src, dest, parallel, series, watch } = require('gulp');
 const sass = require('gulp-sass')(require('sass'));
 const sassGlob = require('gulp-sass-glob');
@@ -73,6 +74,30 @@ function packageTheme() {
 	return run('./mktheme.sh', { verbosity: 1 }).exec();
 }
 
+const seenMtime = new Map();
+
+function rememberMtime(file) {
+	try {
+		seenMtime.set(file, fs.statSync(file).mtimeMs);
+	} catch (error) {
+		seenMtime.delete(file);
+	}
+}
+
+// Dropbox emits change events while it syncs this folder. Those events do not
+// update mtime, but the old watcher still rebuilt CSS and reloaded the browser.
+function fileWasSaved(file) {
+	let next;
+	try {
+		next = fs.statSync(file).mtimeMs;
+	} catch (error) {
+		return false;
+	}
+	const prev = seenMtime.get(file);
+	seenMtime.set(file, next);
+	return prev !== undefined && prev !== next;
+}
+
 function dev() {
 	browserSync.init({
 		proxy: process.env.BROWSERSYNC_PROXY_URL,
@@ -80,11 +105,53 @@ function dev() {
 		notify: false,
 	});
 
-	// Watch files and reload browser on changes
-	watch(['./src/scss/**/*.scss', './blocks/**/*.scss', './bb-blocks/**/*.scss'], stylesDev).on('change', browserSync.reload);
-	watch(['./src/js/**/*.js', './blocks/**/*.js', './bb-blocks/**/*.js'], esbuildDev).on('change', browserSync.reload);
-	watch('./**/*.php', stylesDev).on('change', browserSync.reload);
-	watch(['./img/**/*.*', './fonts/**/*.*']).on('change', browserSync.reload);
+	const ignored = ['**/node_modules/**', '**/css/**', '**/js/**', '**/dist/**', '**/.git/**'];
+	let stylesTimer = null;
+	let reloadAfterStyles = false;
+
+	const queueStyles = (reload) => {
+		reloadAfterStyles = reloadAfterStyles || reload;
+		clearTimeout(stylesTimer);
+		stylesTimer = setTimeout(() => {
+			const reloadWhenDone = reloadAfterStyles;
+			reloadAfterStyles = false;
+			const stream = stylesDev();
+			if (reloadWhenDone && stream && typeof stream.on === 'function') {
+				stream.on('end', () => browserSync.reload());
+			}
+		}, 300);
+	};
+
+	let watching = false;
+	setTimeout(() => {
+		watching = true;
+	}, 1000);
+
+	const watchSaved = (globs, onSave) => {
+		watch(globs, { ignored, ignoreInitial: false })
+			.on('add', (file) => {
+				rememberMtime(file);
+				if (watching) {
+					onSave(file);
+				}
+			})
+			.on('change', (file) => {
+				if (fileWasSaved(file)) {
+					onSave(file);
+				}
+			});
+	};
+
+	// CSS injection handles stylesheet edits. PHP edits rebuild Tailwind, then reload.
+	watchSaved(['./src/scss/**/*.scss', './blocks/**/*.scss', './bb-blocks/**/*.scss'], () => queueStyles(false));
+	watchSaved('./**/*.php', () => queueStyles(true));
+	watchSaved(['./src/js/**/*.js', './blocks/**/*.js', './bb-blocks/**/*.js'], () => {
+		const stream = esbuildDev();
+		if (stream && typeof stream.on === 'function') {
+			stream.on('end', () => browserSync.reload());
+		}
+	});
+	watchSaved(['./img/**/*.*', './fonts/**/*.*'], () => browserSync.reload());
 }
 
 
